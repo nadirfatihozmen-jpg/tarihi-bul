@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hangi gündü? Futbol tarihi oyunu</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--cim:#0f5c3a;--koyu:#093d27;--tebesir:#f4f8f2;--sari:#ffd23f;--yazi:#10231a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:17px/1.5 Barlow,system-ui,sans-serif;color:var(--tebesir);padding:20px 16px;
+background:repeating-linear-gradient(90deg,var(--cim) 0 80px,#116540 80px 160px)}
+main{max-width:560px;margin:0 auto}
+h1,h2,.skor,button{font-family:"Barlow Condensed",Impact,sans-serif}
+h1{font-size:52px;line-height:1;margin:12px 0 16px;border-bottom:4px solid var(--tebesir);padding-bottom:12px}
+h2{font-size:30px;line-height:1.15;margin:0 0 18px}
+.kart{background:var(--tebesir);color:var(--yazi);padding:22px;border-radius:6px}
+.sec{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px}
+label{font-weight:600;font-size:14px}
+select{width:100%;padding:11px 6px;font:inherit;border:2px solid var(--koyu);border-radius:4px;background:#fff;color:var(--yazi)}
+button{width:100%;margin-top:18px;padding:12px;font-size:24px;font-weight:800;background:var(--sari);color:var(--yazi);border:0;border-radius:4px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #e8590c;outline-offset:2px}
+.tabela{display:flex;justify-content:space-between;background:var(--koyu);color:var(--sari);padding:8px 16px;border-radius:6px;margin-bottom:10px;font-size:22px}
+.skor{font-size:84px;font-weight:800;line-height:1;text-align:center;margin:8px 0}
+ol{padding-left:20px}li{margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>Hangi gündü?</h1>
+<div id="ekran"></div>
+</main>
+<script>
+// Her satır: YYYYAAGG Olay. Kategori başlığı # ile başlar, soru metnine eklenir.
+const VERI = `
+#Dünya Kupası finali
+19300730 Uruguay - Arjantin
+19340610 İtalya - Çekoslovakya
+19380619 İtalya - Macaristan
+19540704 Batı Almanya - Macaristan
+19580629 Brezilya - İsveç
+19620617 Brezilya - Çekoslovakya
+19660730 İngiltere - Batı Almanya
+19700621 Brezilya - İtalya
+19740707 Batı Almanya - Hollanda
+19780625 Arjantin - Hollanda
+19820711 İtalya - Batı Almanya
+19860629 Arjantin - Batı Almanya
+19900708 Batı Almanya - Arjantin
+19940717 Brezilya - İtalya
+19980712 Fransa - Brezilya
+20020630 Brezilya - Almanya
+20060709 İtalya - Fransa
+20100711 İspanya - Hollanda
+20140713 Almanya - Arjantin
+20180715 Fransa - Hırvatistan
+20221218 Arjantin - Fransa
+20260719 İspanya - Arjantin
+#Avrupa Şampiyonası finali
+19600710 SSCB - Yugoslavya
+19640621 İspanya - SSCB
+19680610 İtalya - Yugoslavya (tekrar maçı)
+19720618 Batı Almanya - SSCB
+19760620 Çekoslovakya - Batı Almanya
+19800622 Batı Almanya - Belçika
+19840627 Fransa - İspanya
+19880625 Hollanda - SSCB
+19920626 Danimarka - Almanya
+19960630 Almanya - Çekya
+20000702 Fransa - İtalya
+20040704 Yunanistan - Portekiz
+20080629 İspanya - Almanya
+20120701 İspanya - İtalya
+20160710 Portekiz - Fransa
+20210711 İtalya - İngiltere
+20240714 İspanya - İngiltere
+#Şampiyon Kulüpler / Şampiyonlar Ligi finali
+19560613 Real Madrid - Reims
+19570530 Real Madrid - Fiorentina
+19580528 Real Madrid - Milan
+19590603 Real Madrid - Reims
+19600518 Real Madrid - Eintracht Frankfurt
+19610531 Benfica - Barcelona
+19620502 Benfica - Real Madrid
+19630522 Milan - Benfica
+19640527 Inter - Real Madrid
+19650527 Inter - Benfica
+19660511 Real Madrid - Partizan
+19670525 Celtic - Inter
+19680529 Manchester United - Benfica
+19690528 Milan - Ajax
+19700506 Feyenoord - Celtic
+19710602 Ajax - Panathinaikos
+19720531 Ajax - Inter
+19730530 Ajax - Juventus
+19740517 Bayern - Atletico Madrid (tekrar maçı)
+19750528 Bayern - Leeds
+19760512 Bayern - Saint-Etienne
+19770525 Liverpool - Mönchengladbach
+19780510 Liverpool - Club Brugge
+19790530 Nottingham Forest - Malmö
+19800528 Nottingham Forest - Hamburg
+19810527 Liverpool - Real Madrid
+19820526 Aston Villa - Bayern
+19830525 Hamburg - Juventus
+19840530 Liverpool - Roma
+19850529 Juventus - Liverpool
+19860507 Steaua - Barcelona
+19870527 Porto - Bayern
+19880525 PSV - Benfica
+19890524 Milan - Steaua
+19900523 Milan - Benfica
+19910529 Kızılyıldız - Marsilya
+19920520 Barcelona - Sampdoria
+19930526 Marsilya - Milan
+19940518 Milan - Barcelona
+19950524 Ajax - Milan
+19960522 Juventus - Ajax
+19970528 Dortmund - Juventus
+19980520 Real Madrid - Juventus
+19990526 Manchester United - Bayern
+20000524 Real Madrid - Valencia
+20010523 Bayern - Valencia
+20020515 Real Madrid - Leverkusen
+20030528 Milan - Juventus
+20040526 Porto - Monaco
+20050525 Liverpool - Milan
+20060517 Barcelona - Arsenal
+20070523 Milan - Liverpool
+20080521 Manchester United - Chelsea
+20090527 Barcelona - Manchester United
+20100522 Inter - Bayern
+20110528 Barcelona - Manchester United
+20120519 Chelsea - Bayern
+20130525 Bayern - Dortmund
+20140524 Real Madrid - Atletico Madrid
+20150606 Barcelona - Juventus
+20160528 Real Madrid - Atletico Madrid
+20170603 Real Madrid - Juventus
+20180526 Real Madrid - Liverpool
+20190601 Liverpool - Tottenham
+20200823 Bayern - PSG
+20210529 Chelsea - Manchester City
+20220528 Real Madrid - Liverpool
+20230610 Manchester City - Inter
+20240601 Real Madrid - Dortmund
+20250531 PSG - Inter
+20260530 PSG - Arsenal
+#UEFA Kupası / Avrupa Ligi finali
+19980506 Inter - Lazio
+19990512 Parma - Marsilya
+20000517 Galatasaray - Arsenal
+20010516 Liverpool - Alaves
+20020508 Feyenoord - Dortmund
+20030521 Porto - Celtic
+20040519 Valencia - Marsilya
+20050518 CSKA Moskova - Sporting
+20060510 Sevilla - Middlesbrough
+20070516 Sevilla - Espanyol
+20080514 Zenit - Rangers
+20090520 Shakhtar - Werder Bremen
+20100512 Atletico Madrid - Fulham
+20110518 Porto - Braga
+20120509 Atletico Madrid - Athletic Bilbao
+20130515 Chelsea - Benfica
+20140514 Sevilla - Benfica
+20150527 Sevilla - Dnipro
+20160518 Sevilla - Liverpool
+20170524 Manchester United - Ajax
+20180516 Atletico Madrid - Marsilya
+20190529 Chelsea - Arsenal
+20200821 Sevilla - Inter
+20210526 Villarreal - Manchester United
+20220518 Eintracht Frankfurt - Rangers
+20230531 Sevilla - Roma
+20240522 Atalanta - Leverkusen
+20250521 Tottenham - Manchester United
+20260520 Aston Villa - Freiburg
+#Kupa Galipleri Kupası finali
+19830511 Aberdeen - Real Madrid
+19910515 Manchester United - Barcelona
+19940504 Arsenal - Parma
+19950510 Real Zaragoza - Arsenal
+19960508 PSG - Rapid Wien
+19970514 Barcelona - PSG
+19990519 Lazio - Mallorca
+#Konferans Ligi finali
+20220525 Roma - Feyenoord
+20230607 West Ham - Fiorentina
+20240529 Olympiakos - Fiorentina
+20250528 Chelsea - Real Betis
+20260527 Crystal Palace - Rayo Vallecano
+#Copa America finali
+19970629 Brezilya - Bolivya
+19990718 Brezilya - Uruguay
+20010729 Kolombiya - Meksika
+20040725 Brezilya - Arjantin
+20070715 Brezilya - Arjantin
+20110724 Uruguay - Paraguay
+20150704 Şili - Arjantin
+20160626 Şili - Arjantin
+20190707 Brezilya - Peru
+20210710 Arjantin - Brezilya
+20240714 Arjantin - Kolombiya
+#Konfederasyon Kupası finali
+20030629 Fransa - Kamerun
+20050629 Brezilya - Arjantin
+20090628 Brezilya - ABD
+20130630 Brezilya - İspanya
+20170702 Almanya - Şili
+#FA Cup finali
+20050521 Arsenal - Manchester United
+20060513 Liverpool - West Ham
+20070519 Chelsea - Manchester United
+20080517 Portsmouth - Cardiff
+20090530 Chelsea - Everton
+20100515 Chelsea - Portsmouth
+20110514 Manchester City - Stoke
+20120505 Chelsea - Liverpool
+20130511 Wigan - Manchester City
+20140517 Arsenal - Hull
+20150530 Arsenal - Aston Villa
+20160521 Manchester United - Crystal Palace
+20170527 Arsenal - Chelsea
+20180519 Chelsea - Manchester United
+20190518 Manchester City - Watford
+20200801 Arsenal - Chelsea
+20210515 Leicester - Chelsea
+20220514 Liverpool - Chelsea
+20230603 Manchester City - Manchester United
+20240525 Manchester United - Manchester City
+20250517 Crystal Palace - Manchester City
+#Unutulmaz an
+18721130 İlk resmi milli maç: İskoçya - İngiltere
+18631026 İngiltere Futbol Federasyonu'nun kurulması
+19040521 FIFA'nın kurulması
+19490504 Superga uçak kazası (Torino takımı)
+19500716 Maracanazo: Uruguay'ın Brezilya'yı yıkması
+19540615 UEFA'nın kurulması
+19580206 Münih uçak kazası (Manchester United)
+19691119 Pele'nin 1000. golü
+19700617 Yüzyılın maçı: İtalya 4-3 Batı Almanya
+19820705 İtalya 3-2 Brezilya (Rossi'nin hat-trick'i)
+19860622 Maradona'nın "Tanrı'nın Eli" golü
+19890415 Hillsborough faciası
+19951215 Bosman kararı
+20000825 Galatasaray'ın Real Madrid'i yenip Süper Kupa'yı alması
+20020629 Hakan Şükür'ün Dünya Kupası'nın en hızlı golünü atması
+20080615 EURO 2008: Türkiye 3-2 Çekya
+20080620 EURO 2008: Türkiye - Hırvatistan çeyrek finali
+20120513 Agüero'nun City'yi şampiyon yapan golü
+20140708 Almanya 7-1 Brezilya
+20170308 Barcelona 6-1 PSG
+`;
+
+const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+let kat="";
+const OLAYLAR=VERI.trim().split("\n").flatMap(s=>{
+  if(s[0]==="#"){kat=s.slice(1);return[]}
+  const y=+s.slice(0,4),a=+s.slice(4,6),g=+s.slice(6,8);
+  const ad=s.slice(9);
+  return[{y,a,g,soru:kat==="Unutulmaz an"?ad:`${kat}: ${ad}`}];
+});
+const ekran=document.getElementById("ekran");
+let sorular,sira,toplam,gecmis;
+
+const utc=(y,a,g)=>Date.UTC(y,a-1,g);
+const yaz=(y,a,g)=>`${g} ${AYLAR[a-1]} ${y}`;
+const secenek=(ilk,liste)=>`<option value="">${ilk}</option>`+liste.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+const aralik=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+
+function basla(){
+  const havuz=[...OLAYLAR];
+  sorular=aralik(1,5).map(()=>havuz.splice(Math.random()*havuz.length|0,1)[0]);
+  sira=0;toplam=0;gecmis=[];
+  sor();
+}
+
+function giris(){
+  ekran.innerHTML=`<div class="kart"><h2>Futbol tarihini ne kadar iyi biliyorsun?</h2>
+  <p>${OLAYLAR.length} olay arasından 5 soru gelecek. Gün, ay ve yılı seç. Tarihe ne kadar yaklaşırsan o kadar çok puan alırsın (soru başı en fazla 1000).</p>
+  <button id="b">Maça başla</button></div>`;
+  b.onclick=basla;
+}
+
+function sor(){
+  const o=sorular[sira];
+  ekran.innerHTML=`<div class="tabela skor-ust"><span>Soru ${sira+1}/5</span><span>${toplam} puan</span></div>
+  <div class="kart"><h2>${o.soru}</h2>
+  <div class="sec">
+    <label>Gün<select id="g">${secenek("Seç",aralik(1,31).map(x=>[x,x]))}</select></label>
+    <label>Ay<select id="a">${secenek("Seç",AYLAR.map((x,i)=>[i+1,x]))}</select></label>
+    <label>Yıl<select id="y">${secenek("Seç",aralik(1860,2026).reverse().map(x=>[x,x]))}</select></label>
+  </div>
+  <div id="sonuc" aria-live="polite"></div>
+  <button id="b">Tahmin et</button></div>`;
+  b.onclick=cevapla;
+}
+
+function cevapla(){
+  const G=+g.value,A=+a.value,Y=+y.value;
+  if(!G||!A||!Y){sonuc.textContent="Gün, ay ve yılın üçünü de seç.";return}
+  if(new Date(utc(Y,A,G)).getUTCDate()!==G){sonuc.textContent="Bu ayda o gün yok, günü değiştir.";return}
+  const o=sorular[sira];
+  const fark=Math.abs(utc(Y,A,G)-utc(o.y,o.a,o.g))/864e5;
+  // 0 gün = 1000, 1 ay ≈ 973, 1 yıl ≈ 694, 5 yıl ≈ 161
+  const puan=Math.round(1000*Math.exp(-fark/1000));
+  toplam+=puan;
+  gecmis.push(`${o.soru}<br><b>${yaz(o.y,o.a,o.g)}</b>, ${puan} puan`);
+  g.disabled=a.disabled=y.disabled=true;
+  sonuc.innerHTML=`<p><b>Doğru tarih: ${yaz(o.y,o.a,o.g)}</b><br>${fark?fark.toLocaleString("tr")+" gün saptın":"Tam isabet!"}, +${puan} puan</p>`;
+  b.textContent=sira<4?"Sonraki soru":"Sonucu gör";
+  b.onclick=()=>{++sira<5?sor():bitir()};
+}
+
+function bitir(){
+  const yorum=toplam>=4000?"Efsane!":toplam>=2500?"İlk 11'desin.":toplam>=1000?"Yedek kulübesinden iyi deneme.":"Antrenmana devam.";
+  ekran.innerHTML=`<div class="kart"><div class="skor">${toplam}</div><h2 style="text-align:center">5000 üzerinden. ${yorum}</h2>
+  <ol>${gecmis.map(x=>`<li>${x}</li>`).join("")}</ol><button id="b">Yeniden oyna</button></div>`;
+  b.onclick=basla;
+}
+giris();
+</script>
+</body>
+</html>
