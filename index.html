@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hangi gündü? Fenerbahçe tarih oyunu</title>
+<title>Hangi gündü? Futbol tarih oyunu</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--cim:#0b2253;--koyu:#061536;--tebesir:#f4f8f2;--sari:#ffd23f;--yazi:#10231a}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font:17px/1.5 Barlow,system-ui,sans-serif;color:var(--tebesir);padding:20px 16px;
-background:repeating-linear-gradient(90deg,var(--cim) 0 80px,#10306e 80px 160px)}
+background:repeating-linear-gradient(90deg,var(--cim) 0 80px,var(--serit,#10306e) 80px 160px)}
 main{max-width:560px;margin:0 auto}
 h1,h2,.skor,button{font-family:"Barlow Condensed",Impact,sans-serif}
 h1{font-size:52px;line-height:1;margin:12px 0 16px;border-bottom:4px solid var(--tebesir);padding-bottom:12px}
@@ -28,6 +28,14 @@ ol{padding-left:20px}li{margin-bottom:10px}
 input{display:block;width:100%;padding:11px;margin:4px 0 12px;font:inherit;border:2px solid var(--koyu);border-radius:4px}
 input:focus-visible{outline:3px solid #e8590c}
 button.ikinci{background:transparent;border:2px solid var(--koyu);margin-top:8px}
+body[data-takim=gs]{--cim:#8a0f1c;--serit:#a11323;--koyu:#4d0710;--sari:#fdb912}
+body[data-takim=bjk]{--cim:#111;--serit:#2a2a2a;--koyu:#000;--sari:#fff}
+body[data-takim=bjk] .kart button:not([data-t]):not([data-s]):not(.ikinci),body[data-takim=bjk] .secim button[aria-pressed=true]{background:#111;color:#fff}
+.secim{display:grid;grid-template-columns:1fr;gap:8px}
+.secim.dortlu{grid-template-columns:1fr 1fr}
+.secim button{margin:0;padding:12px 2px;font-size:21px;background:transparent;border:2px solid var(--koyu)}
+.secim button[aria-pressed=true]{background:var(--sari)}
+button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -38,7 +46,8 @@ button.ikinci{background:transparent;border:2px solid var(--koyu);margin-top:8px
 </main>
 <script>
 // Her satır: YYYYAAGG Olay (* ile başlayanlarda sezon yazılmaz)
-const VERI = `
+const VERI={
+fb:`
 20191215 Sivasspor 3-1 Fenerbahçe (Süper Lig)
 20210511 Fenerbahçe 1-2 Sivasspor (Süper Lig)
 20230524 Fenerbahçe 3-0 Sivasspor (Türkiye Kupası)
@@ -129,7 +138,6 @@ const VERI = `
 20250504 Fenerbahçe 0-1 Beşiktaş
 20251102 Beşiktaş 2-3 Fenerbahçe
 20260405 Fenerbahçe 1-0 Beşiktaş
-20260905 Fenerbahçe 1-2 Beşiktaş
 20060502 Fenerbahçe 2-2 Beşiktaş (Türkiye Kupası)
 20070410 Beşiktaş 1-0 Fenerbahçe (Türkiye Kupası)
 20070426 Fenerbahçe 1-0 Beşiktaş (Türkiye Kupası)
@@ -152,7 +160,6 @@ const VERI = `
 20250406 Fenerbahçe 4-1 Trabzonspor
 20250914 Fenerbahçe 1-0 Trabzonspor
 20260214 Trabzonspor 2-3 Fenerbahçe
-20261213 Fenerbahçe 3-1 Trabzonspor
 20131124 Antalyaspor 1-2 Fenerbahçe
 20140413 Fenerbahçe 4-1 Antalyaspor
 20160205 Antalyaspor 4-2 Fenerbahçe
@@ -187,7 +194,6 @@ const VERI = `
 20250209 Alanyaspor 0-2 Fenerbahçe
 20250917 Fenerbahçe 2-2 Alanyaspor
 20260118 Alanyaspor 2-3 Fenerbahçe
-20261017 Fenerbahçe 3-0 Alanyaspor
 20130831 Fenerbahçe 5-2 Sivasspor
 20140209 Sivasspor 2-0 Fenerbahçe
 20160519 Sivasspor 2-2 Fenerbahçe
@@ -239,12 +245,423 @@ const VERI = `
 20150404 *Takım otobüsüne silahlı saldırı
 20240407 *Şanlıurfa'daki Süper Kupa'da sahadan çekilme
 20240602 *Mourinho'nun Kadıköy'deki imza töreni
-`;
+20260426 Galatasaray 3-0 Fenerbahçe
+20150308 Fenerbahçe 1-0 Galatasaray
+20121216 Galatasaray 2-1 Fenerbahçe
+`,
+gs:`
+20000517 *UEFA Kupası finali: Arsenal ile oynanan ve penaltılarla kazanılan maç
+20000825 UEFA Süper Kupası: Galatasaray 2-1 Real Madrid
+20010403 Şampiyonlar Ligi: Galatasaray 3-2 Real Madrid
+20130312 Şampiyonlar Ligi: Schalke 2-3 Galatasaray
+20130409 Şampiyonlar Ligi: Galatasaray 3-2 Real Madrid
+20131211 *Juventus maçında Sneijder golüyle gelen 1-0 (karda ertesi güne kalan maç)
+20240803 Süper Kupa: Galatasaray 0-5 Beşiktaş
+20250930 Şampiyonlar Ligi: Galatasaray 1-0 Liverpool
+20000326 Galatasaray 0-1 Fenerbahçe
+20001126 Galatasaray 0-0 Fenerbahçe
+20010506 Fenerbahçe 2-1 Galatasaray
+20010922 Galatasaray 2-0 Fenerbahçe
+20021106 Fenerbahçe 6-0 Galatasaray
+20030921 Galatasaray 2-2 Fenerbahçe
+20060422 Fenerbahçe 4-0 Galatasaray
+20071208 Fenerbahçe 2-0 Galatasaray
+20080427 Galatasaray 1-0 Fenerbahçe
+20081109 Fenerbahçe 4-1 Galatasaray
+20090412 Galatasaray 0-0 Fenerbahçe
+20091025 Fenerbahçe 3-1 Galatasaray
+20100328 Galatasaray 0-1 Fenerbahçe
+20120422 Galatasaray 1-2 Fenerbahçe
+20120512 Fenerbahçe 0-0 Galatasaray
+20130512 Fenerbahçe 2-1 Galatasaray
+20131110 Fenerbahçe 2-0 Galatasaray
+20140406 Galatasaray 1-0 Fenerbahçe
+20141018 Galatasaray 2-1 Fenerbahçe
+20151025 Fenerbahçe 1-1 Galatasaray
+20160413 Galatasaray 0-0 Fenerbahçe
+20161120 Fenerbahçe 2-0 Galatasaray
+20170423 Galatasaray 0-1 Fenerbahçe
+20171022 Galatasaray 0-0 Fenerbahçe
+20180317 Fenerbahçe 0-0 Galatasaray
+20181102 Galatasaray 2-2 Fenerbahçe
+20190414 Fenerbahçe 1-1 Galatasaray
+20190928 Galatasaray 0-0 Fenerbahçe
+20200223 Fenerbahçe 1-3 Galatasaray
+20200927 Galatasaray 0-0 Fenerbahçe
+20210206 Fenerbahçe 0-1 Galatasaray
+20211121 Galatasaray 1-2 Fenerbahçe
+20220410 Fenerbahçe 2-0 Galatasaray
+20230108 Fenerbahçe 0-3 Galatasaray
+20230604 Galatasaray 3-0 Fenerbahçe
+20231224 Fenerbahçe 0-0 Galatasaray
+20240519 Galatasaray 0-1 Fenerbahçe
+20240921 Fenerbahçe 1-3 Galatasaray
+20250224 Galatasaray 0-0 Fenerbahçe
+20251201 Fenerbahçe 1-1 Galatasaray
+20050511 Türkiye Kupası finali: Galatasaray 5-1 Fenerbahçe
+20160526 Türkiye Kupası finali: Galatasaray 1-0 Fenerbahçe
+20120812 Süper Kupa: Galatasaray 3-2 Fenerbahçe
+20130811 Süper Kupa: Galatasaray 1-0 Fenerbahçe
+20140825 Süper Kupa: Fenerbahçe - Galatasaray (penaltılar)
+20260110 Süper Kupa finali: Galatasaray 0-2 Fenerbahçe
+20260426 Galatasaray 3-0 Fenerbahçe
+20150308 Fenerbahçe 1-0 Galatasaray
+20121216 Galatasaray 2-1 Fenerbahçe
+20120317 Fenerbahçe 2-2 Galatasaray
+20111207 Galatasaray 3-1 Fenerbahçe
+20110318 Galatasaray 1-2 Fenerbahçe
+20101024 Fenerbahçe 0-0 Galatasaray
+20070519 Galatasaray 1-2 Fenerbahçe
+20061203 Fenerbahçe 2-1 Galatasaray
+20051127 Galatasaray 0-1 Fenerbahçe
+20050522 Fenerbahçe 1-0 Galatasaray
+20041212 Galatasaray 1-0 Fenerbahçe
+20040229 Fenerbahçe 2-1 Galatasaray
+20020216 Fenerbahçe 1-0 Galatasaray
+20260307 Beşiktaş 0-1 Galatasaray
+20251004 Galatasaray 1-1 Beşiktaş
+20250329 Beşiktaş 2-1 Galatasaray
+20240303 Beşiktaş 0-1 Galatasaray
+20231021 Galatasaray 2-1 Beşiktaş
+20230430 Beşiktaş 3-1 Galatasaray
+20221105 Galatasaray 2-1 Beşiktaş
+20220314 Galatasaray 2-1 Beşiktaş
+20211025 Beşiktaş 2-1 Galatasaray
+20210508 Galatasaray 3-1 Beşiktaş
+20210117 Beşiktaş 2-0 Galatasaray
+20200315 Galatasaray 0-0 Beşiktaş
+20191027 Beşiktaş 1-0 Galatasaray
+20190505 Galatasaray 2-0 Beşiktaş
+20181202 Beşiktaş 1-0 Galatasaray
+20180429 Galatasaray 2-0 Beşiktaş
+20171202 Beşiktaş 3-0 Galatasaray
+20170227 Galatasaray 0-1 Beşiktaş
+20160924 Beşiktaş 2-2 Galatasaray
+20160508 Galatasaray 0-1 Beşiktaş
+20151214 Beşiktaş 2-1 Galatasaray
+20150524 Galatasaray 2-0 Beşiktaş
+20150104 Beşiktaş 0-2 Galatasaray
+20140222 Galatasaray 1-0 Beşiktaş
+20130922 Beşiktaş 0-3 Galatasaray
+20130127 Galatasaray 2-1 Beşiktaş
+20120826 Beşiktaş 3-3 Galatasaray
+20120226 Galatasaray 3-2 Beşiktaş
+20111120 Beşiktaş 0-0 Galatasaray
+20110430 Beşiktaş 2-0 Galatasaray
+20101128 Galatasaray 1-2 Beşiktaş
+20090524 Beşiktaş 2-1 Galatasaray
+20081221 Galatasaray 4-2 Beşiktaş
+20080302 Beşiktaş 1-0 Galatasaray
+20070929 Galatasaray 2-1 Beşiktaş
+20070303 Beşiktaş 2-1 Galatasaray
+20060917 Galatasaray 1-0 Beşiktaş
+20060507 Beşiktaş 1-2 Galatasaray
+20051210 Galatasaray 3-2 Beşiktaş
+20050305 Galatasaray 1-0 Beşiktaş
+20040919 Beşiktaş 0-0 Galatasaray
+20040404 Galatasaray 1-2 Beşiktaş
+20031031 Beşiktaş 0-0 Galatasaray
+20020309 Galatasaray 1-0 Beşiktaş
+20011021 Beşiktaş 2-2 Galatasaray
+20010331 Galatasaray 2-0 Beşiktaş
+20001021 Beşiktaş 3-1 Galatasaray
+20260404 Trabzonspor 2-1 Galatasaray
+20251101 Galatasaray 0-0 Trabzonspor
+20250510 Trabzonspor 0-2 Galatasaray
+20241216 Galatasaray 4-3 Trabzonspor
+20240121 Trabzonspor 1-5 Galatasaray
+20230819 Galatasaray 2-0 Trabzonspor
+20230205 Galatasaray 2-1 Trabzonspor
+20220828 Trabzonspor 0-0 Galatasaray
+20220123 Galatasaray 1-2 Trabzonspor
+20210912 Trabzonspor 2-2 Galatasaray
+20210421 Galatasaray 1-1 Trabzonspor
+20201226 Trabzonspor 0-2 Galatasaray
+20200705 Galatasaray 1-3 Trabzonspor
+20191201 Trabzonspor 1-1 Galatasaray
+20190210 Galatasaray 3-1 Trabzonspor
+20180901 Trabzonspor 4-0 Galatasaray
+20180401 Galatasaray 2-1 Trabzonspor
+20171029 Trabzonspor 2-1 Galatasaray
+20170318 Trabzonspor 2-0 Galatasaray
+20161022 Galatasaray 0-1 Trabzonspor
+20160221 Galatasaray 2-1 Trabzonspor
+20150919 Trabzonspor 0-1 Galatasaray
+20150419 Trabzonspor 2-1 Galatasaray
+20141122 Galatasaray 0-3 Trabzonspor
+20140511 Trabzonspor 1-4 Galatasaray
+20131222 Galatasaray 2-1 Trabzonspor
+20130518 Galatasaray 2-0 Trabzonspor
+20121223 Trabzonspor 0-0 Galatasaray
+20120325 Galatasaray 1-1 Trabzonspor
+20111211 Trabzonspor 0-3 Galatasaray
+20110410 Galatasaray 0-1 Trabzonspor
+20101107 Trabzonspor 2-0 Galatasaray
+20090315 Trabzonspor 2-2 Galatasaray
+20081019 Galatasaray 3-0 Trabzonspor
+20080412 Galatasaray 1-0 Trabzonspor
+20071125 Trabzonspor 0-1 Galatasaray
+20060923 Trabzonspor 3-1 Galatasaray
+20060312 Trabzonspor 1-1 Galatasaray
+20051002 Galatasaray 4-1 Trabzonspor
+20050410 Galatasaray 0-2 Trabzonspor
+20041023 Trabzonspor 0-1 Galatasaray
+20040509 Trabzonspor 2-4 Galatasaray
+20031214 Galatasaray 1-2 Trabzonspor
+20021116 Galatasaray 2-1 Trabzonspor
+20020403 Trabzonspor 0-2 Galatasaray
+20011027 Galatasaray 3-1 Trabzonspor
+20010526 Galatasaray 4-0 Trabzonspor
+20001217 Trabzonspor 1-1 Galatasaray
+20190317 Bursaspor 2-3 Galatasaray
+20181019 Galatasaray 1-1 Bursaspor
+20180223 Galatasaray 5-0 Bursaspor
+20170924 Bursaspor 1-2 Galatasaray
+20170501 Bursaspor 0-5 Galatasaray
+20161125 Galatasaray 3-1 Bursaspor
+20160429 Bursaspor 1-1 Galatasaray
+20151204 Galatasaray 3-0 Bursaspor
+20150201 Galatasaray 2-2 Bursaspor
+20140830 Bursaspor 0-2 Galatasaray
+20140202 Galatasaray 6-0 Bursaspor
+20130825 Bursaspor 1-1 Galatasaray
+20130202 Bursaspor 1-1 Galatasaray
+20120902 Galatasaray 3-2 Bursaspor
+20120128 Bursaspor 1-0 Galatasaray
+20111016 Galatasaray 2-1 Bursaspor
+20110129 Bursaspor 2-0 Galatasaray
+20100822 Galatasaray 0-2 Bursaspor
+20090306 Galatasaray 2-1 Bursaspor
+20081005 Bursaspor 2-1 Galatasaray
+20080120 Galatasaray 1-0 Bursaspor
+20070819 Bursaspor 0-1 Galatasaray
+20070525 Bursaspor 2-0 Galatasaray
+20061210 Galatasaray 3-1 Bursaspor
+20040208 Galatasaray 0-0 Bursaspor
+20030823 Bursaspor 2-2 Galatasaray
+20020323 Galatasaray 2-1 Bursaspor
+20011102 Bursaspor 5-0 Galatasaray
+20010210 Galatasaray 2-1 Bursaspor
+20000906 Bursaspor 0-2 Galatasaray
+20260314 Galatasaray 3-0 Başakşehir
+20251018 Başakşehir 1-2 Galatasaray
+20250530 Galatasaray 2-0 Başakşehir
+20250112 Başakşehir 1-2 Galatasaray
+20240210 Galatasaray 2-0 Başakşehir
+20230923 Başakşehir 1-2 Galatasaray
+20230508 Galatasaray 1-0 Başakşehir
+`,
+bjk:`
+20031001 Şampiyonlar Ligi: Chelsea 0-2 Beşiktaş
+20071106 Şampiyonlar Ligi: Liverpool 8-0 Beşiktaş
+20091125 Şampiyonlar Ligi: Manchester United 0-1 Beşiktaş
+20170913 Şampiyonlar Ligi: Porto 1-3 Beşiktaş
+20170926 Şampiyonlar Ligi: Beşiktaş 2-0 RB Leipzig
+20240803 Süper Kupa: Galatasaray 0-5 Beşiktaş
+20040425 Beşiktaş 1-3 Fenerbahçe
+20041030 Beşiktaş 2-1 Fenerbahçe
+20050417 Fenerbahçe 3-4 Beşiktaş
+20050918 Beşiktaş 1-2 Fenerbahçe
+20060226 Fenerbahçe 2-2 Beşiktaş
+20061119 Fenerbahçe 0-0 Beşiktaş
+20070505 Beşiktaş 0-1 Fenerbahçe
+20071103 Fenerbahçe 2-1 Beşiktaş
+20080329 Beşiktaş 1-2 Fenerbahçe
+20081129 Fenerbahçe 2-1 Beşiktaş
+20090503 Beşiktaş 1-2 Fenerbahçe
+20091121 Beşiktaş 3-0 Fenerbahçe
+20100418 Fenerbahçe 1-0 Beşiktaş
+20100919 Fenerbahçe 1-1 Beşiktaş
+20110220 Beşiktaş 2-4 Fenerbahçe
+20111027 Beşiktaş 2-2 Fenerbahçe
+20120205 Fenerbahçe 2-0 Beşiktaş
+20120429 Fenerbahçe 2-1 Beşiktaş
+20120503 Beşiktaş 1-0 Fenerbahçe
+20121007 Fenerbahçe 3-0 Beşiktaş
+20130303 Beşiktaş 3-2 Fenerbahçe
+20131130 Fenerbahçe 3-3 Beşiktaş
+20140420 Beşiktaş 1-1 Fenerbahçe
+20141102 Beşiktaş 0-2 Fenerbahçe
+20150322 Fenerbahçe 1-0 Beşiktaş
+20150927 Beşiktaş 3-2 Fenerbahçe
+20160229 Fenerbahçe 2-0 Beşiktaş
+20161203 Fenerbahçe 0-0 Beşiktaş
+20170507 Beşiktaş 1-1 Fenerbahçe
+20170923 Fenerbahçe 2-1 Beşiktaş
+20180225 Beşiktaş 3-1 Fenerbahçe
+20180924 Fenerbahçe 1-1 Beşiktaş
+20190225 Beşiktaş 3-3 Fenerbahçe
+20191222 Fenerbahçe 3-1 Beşiktaş
+20200719 Beşiktaş 2-0 Fenerbahçe
+20201129 Fenerbahçe 3-4 Beşiktaş
+20210321 Beşiktaş 1-1 Fenerbahçe
+20211219 Fenerbahçe 2-2 Beşiktaş
+20220508 Beşiktaş 1-1 Fenerbahçe
+20221002 Beşiktaş 0-0 Fenerbahçe
+20230402 Fenerbahçe 2-4 Beşiktaş
+20231209 Beşiktaş 1-3 Fenerbahçe
+20240427 Fenerbahçe 2-1 Beşiktaş
+20241207 Beşiktaş 1-0 Fenerbahçe
+20250504 Fenerbahçe 0-1 Beşiktaş
+20251102 Beşiktaş 2-3 Fenerbahçe
+20260405 Fenerbahçe 1-0 Beşiktaş
+20060502 Fenerbahçe 2-2 Beşiktaş (Türkiye Kupası)
+20070410 Beşiktaş 1-0 Fenerbahçe (Türkiye Kupası)
+20070426 Fenerbahçe 1-0 Beşiktaş (Türkiye Kupası)
+20170205 Beşiktaş 0-1 Fenerbahçe (Türkiye Kupası)
+20180503 Fenerbahçe 3-0 Beşiktaş (Türkiye Kupası)
+20251223 Fenerbahçe 1-2 Beşiktaş (Türkiye Kupası)
+20090513 Türkiye Kupası finali: Beşiktaş 4-2 Fenerbahçe
+20070805 Süper Kupa: Fenerbahçe 2-1 Beşiktaş
+20090802 Süper Kupa: Fenerbahçe 2-0 Beşiktaş
+20031130 Fenerbahçe 2-2 Beşiktaş
+20030202 Fenerbahçe 0-1 Beşiktaş
+20020414 Beşiktaş 0-2 Fenerbahçe
+20011202 Fenerbahçe 1-2 Beşiktaş
+20010224 Fenerbahçe 3-1 Beşiktaş
+20000916 Beşiktaş 3-0 Fenerbahçe
+20260307 Beşiktaş 0-1 Galatasaray
+20251004 Galatasaray 1-1 Beşiktaş
+20250329 Beşiktaş 2-1 Galatasaray
+20240303 Beşiktaş 0-1 Galatasaray
+20231021 Galatasaray 2-1 Beşiktaş
+20230430 Beşiktaş 3-1 Galatasaray
+20221105 Galatasaray 2-1 Beşiktaş
+20220314 Galatasaray 2-1 Beşiktaş
+20211025 Beşiktaş 2-1 Galatasaray
+20210508 Galatasaray 3-1 Beşiktaş
+20210117 Beşiktaş 2-0 Galatasaray
+20200315 Galatasaray 0-0 Beşiktaş
+20191027 Beşiktaş 1-0 Galatasaray
+20190505 Galatasaray 2-0 Beşiktaş
+20181202 Beşiktaş 1-0 Galatasaray
+20180429 Galatasaray 2-0 Beşiktaş
+20171202 Beşiktaş 3-0 Galatasaray
+20170227 Galatasaray 0-1 Beşiktaş
+20160924 Beşiktaş 2-2 Galatasaray
+20160508 Galatasaray 0-1 Beşiktaş
+20151214 Beşiktaş 2-1 Galatasaray
+20150524 Galatasaray 2-0 Beşiktaş
+20150104 Beşiktaş 0-2 Galatasaray
+20140222 Galatasaray 1-0 Beşiktaş
+20130922 Beşiktaş 0-3 Galatasaray
+20130127 Galatasaray 2-1 Beşiktaş
+20120826 Beşiktaş 3-3 Galatasaray
+20120226 Galatasaray 3-2 Beşiktaş
+20111120 Beşiktaş 0-0 Galatasaray
+20110430 Beşiktaş 2-0 Galatasaray
+20101128 Galatasaray 1-2 Beşiktaş
+20090524 Beşiktaş 2-1 Galatasaray
+20081221 Galatasaray 4-2 Beşiktaş
+20080302 Beşiktaş 1-0 Galatasaray
+20070929 Galatasaray 2-1 Beşiktaş
+20070303 Beşiktaş 2-1 Galatasaray
+20060917 Galatasaray 1-0 Beşiktaş
+20060507 Beşiktaş 1-2 Galatasaray
+20051210 Galatasaray 3-2 Beşiktaş
+20050305 Galatasaray 1-0 Beşiktaş
+20040919 Beşiktaş 0-0 Galatasaray
+20040404 Galatasaray 1-2 Beşiktaş
+20031031 Beşiktaş 0-0 Galatasaray
+20020309 Galatasaray 1-0 Beşiktaş
+20011021 Beşiktaş 2-2 Galatasaray
+20010331 Galatasaray 2-0 Beşiktaş
+20001021 Beşiktaş 3-1 Galatasaray
+20260509 Beşiktaş 1-2 Trabzonspor
+20251214 Trabzonspor 3-3 Beşiktaş
+20250215 Beşiktaş 2-1 Trabzonspor
+20240915 Trabzonspor 1-1 Beşiktaş
+20240204 Beşiktaş 2-0 Trabzonspor
+20230917 Trabzonspor 3-0 Beşiktaş
+20230416 Trabzonspor 0-0 Beşiktaş
+20221016 Beşiktaş 2-2 Trabzonspor
+20220403 Trabzonspor 1-1 Beşiktaş
+20211106 Beşiktaş 1-2 Trabzonspor
+20210131 Beşiktaş 1-2 Trabzonspor
+20200913 Trabzonspor 1-3 Beşiktaş
+20200222 Beşiktaş 2-2 Trabzonspor
+20190929 Trabzonspor 4-1 Beşiktaş
+20190518 Trabzonspor 2-1 Beşiktaş
+20181216 Beşiktaş 2-2 Trabzonspor
+20180305 Trabzonspor 0-2 Beşiktaş
+20171001 Beşiktaş 2-2 Trabzonspor
+20170408 Trabzonspor 3-4 Beşiktaş
+20161105 Beşiktaş 2-1 Trabzonspor
+20160315 Trabzonspor 0-2 Beşiktaş
+20150822 Beşiktaş 1-2 Trabzonspor
+20150503 Trabzonspor 0-2 Beşiktaş
+20141207 Beşiktaş 3-0 Trabzonspor
+20140125 Trabzonspor 1-1 Beşiktaş
+20130818 Beşiktaş 2-0 Trabzonspor
+20130309 Trabzonspor 0-0 Beşiktaş
+20121021 Beşiktaş 1-1 Trabzonspor
+20120304 Beşiktaş 1-2 Trabzonspor
+20111127 Trabzonspor 0-1 Beşiktaş
+20110306 Beşiktaş 1-2 Trabzonspor
+20101003 Trabzonspor 1-0 Beşiktaş
+20090215 Beşiktaş 1-1 Trabzonspor
+20080914 Trabzonspor 0-0 Beşiktaş
+20080316 Beşiktaş 3-0 Trabzonspor
+20071020 Trabzonspor 2-3 Beşiktaş
+20070224 Trabzonspor 3-2 Beşiktaş
+20060910 Beşiktaş 2-3 Trabzonspor
+20060514 Trabzonspor 1-2 Beşiktaş
+20051218 Beşiktaş 0-1 Trabzonspor
+20050319 Beşiktaş 1-0 Trabzonspor
+20041003 Trabzonspor 1-0 Beşiktaş
+20040307 Trabzonspor 3-0 Beşiktaş
+20030928 Beşiktaş 5-0 Trabzonspor
+20020922 Beşiktaş 0-0 Trabzonspor
+20020120 Trabzonspor 0-5 Beşiktaş
+20010810 Beşiktaş 1-2 Trabzonspor
+20010318 Beşiktaş 3-1 Trabzonspor
+20001014 Trabzonspor 2-0 Beşiktaş
+20190209 Beşiktaş 2-0 Bursaspor
+20180902 Bursaspor 1-1 Beşiktaş
+20180202 Bursaspor 2-2 Beşiktaş
+20170826 Beşiktaş 2-1 Bursaspor
+20170515 Bursaspor 0-2 Beşiktaş
+20161210 Beşiktaş 2-1 Bursaspor
+20160411 Beşiktaş 3-2 Bursaspor
+20151108 Bursaspor 0-1 Beşiktaş
+20150215 Beşiktaş 3-2 Bursaspor
+20140922 Bursaspor 0-1 Beşiktaş
+20140216 Beşiktaş 1-0 Bursaspor
+20130915 Bursaspor 0-3 Beşiktaş
+20130408 Bursaspor 3-0 Beşiktaş
+20121109 Beşiktaş 3-3 Bursaspor
+20120115 Beşiktaş 3-1 Bursaspor
+20110922 Bursaspor 1-2 Beşiktaş
+20110507 Bursaspor 0-3 Beşiktaş
+20101205 Beşiktaş 1-0 Bursaspor
+20090419 Beşiktaş 0-0 Bursaspor
+20081116 Bursaspor 0-0 Beşiktaş
+20080426 Beşiktaş 3-0 Bursaspor
+20071207 Bursaspor 0-1 Beşiktaş
+20070513 Bursaspor 3-0 Beşiktaş
+20061124 Beşiktaş 3-1 Bursaspor
+20040201 Bursaspor 0-1 Beşiktaş
+20030816 Beşiktaş 1-0 Bursaspor
+20021221 Beşiktaş 1-0 Bursaspor
+20020810 Bursaspor 2-2 Beşiktaş
+20020124 Beşiktaş 2-1 Bursaspor
+20010817 Bursaspor 2-2 Beşiktaş
+20010413 Bursaspor 0-1 Beşiktaş
+20001104 Beşiktaş 2-1 Bursaspor
+20260215 Başakşehir 2-3 Beşiktaş
+20250913 Beşiktaş 2-1 Başakşehir
+20250412 Beşiktaş 0-2 Başakşehir
+20240404 Başakşehir 1-1 Beşiktaş
+`,
+};
 
-const OLAYLAR=VERI.trim().split("\n").map(s=>{
+const TAKIMLAR={fb:"Fenerbahçe",gs:"Galatasaray",bjk:"Beşiktaş"};
+const ayikla=metin=>metin.trim().split("\n").map(s=>{
   const y=+s.slice(0,4),a=+s.slice(4,6),g=+s.slice(6,8),t=s.slice(9),z=a>=7?y:y-1;
   return{y,a,g,soru:t[0]==="*"?t.slice(1):`${z}-${String((z+1)%100).padStart(2,"0")} sezonu, ${t}`};
 });
+const HAVUZ={fb:ayikla(VERI.fb),gs:ayikla(VERI.gs),bjk:ayikla(VERI.bjk)};
+let takim=null;
 const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 const ekran=document.getElementById("ekran"),ust=document.getElementById("ust");
 const DEPO="hangiGundu";
@@ -267,13 +684,13 @@ const yaz=(y,a,g)=>`${g} ${AYLAR[a-1]} ${y}`;
 const kimlik=o=>`${o.y}-${o.a}-${o.g} ${o.soru}`;
 const secenek=(ilk,liste)=>`<option value="">${ilk}</option>`+liste.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
 const aralik=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
-const kalanlar=()=>{const g=new Set(hesap().gorulen);return OLAYLAR.filter(o=>!g.has(kimlik(o)))};
+const kalanlar=()=>{const g=new Set(hesap().gorulen);return HAVUZ[takim].filter(o=>!g.has(kimlik(o)))};
 
 function ustCubuk(){
-  ust.innerHTML=kullanici?`<span>${kullanici}</span><button id="cv">Cevaplarım</button><button id="ck">Çıkış</button>`:"";
+  ust.innerHTML=kullanici?`<span>${kullanici}</span><button id="tk">Takımlar</button><button id="ld">Liderlik</button><button id="cv">Cevaplarım</button><button id="ck">Çıkış</button>`:"";
   if(!kullanici)return;
-  cv.onclick=cevaplarim;
-  ck.onclick=()=>{kullanici=null;ustCubuk();giris()};
+  tk.onclick=takimSec;ld.onclick=()=>liderlik("tumu");cv.onclick=cevaplarim;
+  ck.onclick=()=>{kullanici=null;takim=null;renk();ustCubuk();giris()};
 }
 
 function giris(){
@@ -292,26 +709,39 @@ function giris(){
     const h=Object.hasOwn(oku(),isim)?oku()[isim]:null;
     if(tur==="kayit"){
       if(h){uyari.textContent="Bu kullanıcı adı alınmış, başka bir ad seç.";return}
-      if(!kaydet(isim,{sifre:sifreOzeti,gorulen:[],cevaplar:[]})){uyari.textContent="Tarayıcı kayda izin vermiyor. Gizli sekmeyi kapatıp tekrar dene.";return}
+      if(!kaydet(isim,{sifre:sifreOzeti,gorulen:[],cevaplar:[],oyunlar:[]})){uyari.textContent="Tarayıcı kayda izin vermiyor. Gizli sekmeyi kapatıp tekrar dene.";return}
     }else if(!h||h.sifre!==sifreOzeti){uyari.textContent="Kullanıcı adı veya şifre yanlış. Hesabın yoksa “Hesap oluştur”a bas.";return}
-    kullanici=isim;ustCubuk();anaSayfa();
+    kullanici=isim;ustCubuk();takimSec();
   };
 }
 
-function anaSayfa(){
-  const kalan=kalanlar().length;
-  if(!kalan)return bitti();
-  ekran.innerHTML=`<div class="kart"><h2>2000'den bugüne Fenerbahçe'yi ne kadar iyi hatırlıyorsun?</h2>
-  <p>Görmediğin ${kalan} soru kaldı. Gün, ay ve yılı seç. Tarihe ne kadar yaklaşırsan o kadar çok puan alırsın (soru başı en fazla 1000).</p>
-  <button id="b">Maça başla</button></div>`;
+function renk(){document.body.dataset.takim=takim||""}
+
+function takimSec(){
+  ekran.innerHTML=`<div class="kart"><h2>Takımını seç</h2>
+  <div class="secim">${Object.entries(TAKIMLAR).map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===takim}">${v}</button>`).join("")}</div>
+  <p id="bilgi" aria-live="polite"></p>
+  <button id="b" disabled>Oyuna başla</button></div>`;
+  const tazele=()=>{
+    renk();
+    ekran.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.t===takim));
+    if(!takim)return;
+    b.disabled=false;
+    bilgi.textContent=`${TAKIMLAR[takim]}: görmediğin ${kalanlar().length} soru var. Her oyunda 5 soru, soru başı en fazla 1000 puan.`;
+  };
+  ekran.querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>{takim=x.dataset.t;tazele()});
   b.onclick=basla;
+  tazele();
 }
 
 function bitti(){
-  ekran.innerHTML=`<div class="kart"><h2>${OLAYLAR.length} sorunun tamamını bitirdin</h2>
+  ekran.innerHTML=`<div class="kart"><h2>${TAKIMLAR[takim]} için ${HAVUZ[takim].length} sorunun tamamını bitirdin</h2>
   <p>Yeni soru çıkartamıyoruz. Eski sorularla tekrar oynamak ister misin? Önceki puanların silinmez.</p>
   <button id="b">Eski sorularla oyna</button></div>`;
-  b.onclick=()=>{guncelle(h=>h.gorulen=[]);basla()};
+  b.onclick=()=>{
+    const bu=new Set(HAVUZ[takim].map(kimlik));
+    guncelle(h=>h.gorulen=h.gorulen.filter(k=>!bu.has(k)));basla();
+  };
 }
 
 function basla(){
@@ -347,13 +777,18 @@ function cevapla(){
   // 0 gün = 1000, 1 ay ≈ 942, 1 yıl ≈ 482, 5 yıl ≈ 26
   const puan=Math.round(1000*Math.exp(-fark/500));
   toplam+=puan;
-  const kayit={soru:o.soru,tahmin:yaz(Y,A,G),dogru:yaz(o.y,o.a,o.g),puan,zaman:Date.now()};
+  const kayit={soru:o.soru,tahmin:yaz(Y,A,G),dogru:yaz(o.y,o.a,o.g),puan,takim,zaman:Date.now()};
   gecmis.push(kayit);
   guncelle(h=>h.cevaplar.push(kayit));
   g.disabled=a.disabled=y.disabled=true;
   sonuc.innerHTML=`<p><b>Doğru tarih: ${kayit.dogru}</b><br>${fark?fark.toLocaleString("tr")+" gün saptın":"Tam isabet!"}, +${puan} puan</p>`;
   b.textContent=sira<sorular.length-1?"Sonraki soru":"Sonucu gör";
-  b.onclick=()=>{++sira<sorular.length?sor():sonucEkrani()};
+  b.onclick=()=>{
+    if(++sira<sorular.length)return sor();
+    // Yalnızca sonuna kadar oynanan 5 soruluk oyunlar liderliğe girer.
+    if(sorular.length===5)guncelle(h=>(h.oyunlar||=[]).push({takim,puan:toplam,zaman:Date.now()}));
+    sonucEkrani();
+  };
 }
 
 const satir=c=>`<li>${c.soru}<br>Tahminin: ${c.tahmin}<br>Doğrusu: <b>${c.dogru}</b>, <b>${c.puan} puan</b></li>`;
@@ -363,7 +798,7 @@ function sonucEkrani(){
   const yorum=oran>=.8?"Efsane!":oran>=.5?"İlk 11'desin.":oran>=.2?"Yedek kulübesinden iyi deneme.":"Antrenmana devam.";
   ekran.innerHTML=`<div class="kart"><div class="skor">${toplam}</div><h2 style="text-align:center">${sorular.length*1000} üzerinden. ${yorum}</h2>
   <ol>${gecmis.map(satir).join("")}</ol><button id="b">Devam et</button></div>`;
-  b.onclick=anaSayfa;
+  b.onclick=takimSec;
 }
 
 function cevaplarim(){
@@ -371,7 +806,19 @@ function cevaplarim(){
   ekran.innerHTML=`<div class="kart"><h2>Cevaplarım</h2>
   <p>${c.length?`${c.length} cevap, toplam ${c.reduce((t,x)=>t+x.puan,0).toLocaleString("tr")} puan. En yeni en üstte.`:"Henüz cevabın yok. Oyuna başlayınca puanların burada görünür."}</p>
   <ol reversed>${c.slice().reverse().map(satir).join("")}</ol><button id="b">Oyuna dön</button></div>`;
-  b.onclick=anaSayfa;
+  b.onclick=takimSec;
+}
+function liderlik(sekme){
+  const liste=Object.entries(oku()).map(([ad,h])=>{
+    const o=(h.oyunlar||[]).filter(x=>sekme==="tumu"||x.takim===sekme).sort((p,q)=>q.puan-p.puan||p.zaman-q.zaman)[0];
+    return o&&{ad,...o};
+  }).filter(Boolean).sort((p,q)=>q.puan-p.puan||p.zaman-q.zaman).slice(0,20);
+  ekran.innerHTML=`<div class="kart"><h2>Liderlik: tek oyunda en yüksek puan</h2>
+  <div class="secim dortlu">${Object.entries({tumu:"Tümü",...TAKIMLAR}).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===sekme}">${v}</button>`).join("")}</div>
+  ${liste.length?`<ol>${liste.map(x=>`<li><b>${x.ad}</b>: ${x.puan} puan${sekme==="tumu"?` (${TAKIMLAR[x.takim]})`:""}</li>`).join("")}</ol>`:"<p>Bu listede henüz oyun yok. 5 soruluk bir oyunu bitir, adın buraya yazılsın.</p>"}
+  <button id="b">Oyuna dön</button></div>`;
+  ekran.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>liderlik(x.dataset.s));
+  b.onclick=takimSec;
 }
 ustCubuk();giris();
 </script>
