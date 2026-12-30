@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hangi gündü? Futbol tarih oyunu</title>
+<title>Futbol bilmecesi: Hangi gündü ve Goller Bul</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--cim:#0b2253;--koyu:#061536;--tebesir:#f4f8f2;--sari:#ffd23f;--yazi:#10231a}
@@ -30,7 +30,7 @@ input:focus-visible{outline:3px solid #e8590c}
 button.ikinci{background:transparent;border:2px solid var(--koyu);margin-top:8px}
 body[data-takim=gs]{--cim:#8a0f1c;--serit:#a11323;--koyu:#4d0710;--sari:#fdb912}
 body[data-takim=bjk]{--cim:#111;--serit:#2a2a2a;--koyu:#000;--sari:#fff}
-body[data-takim=bjk] .kart button:not([data-t]):not([data-s]):not(.ikinci),body[data-takim=bjk] .secim button[aria-pressed=true]{background:#111;color:#fff}
+body[data-takim=bjk] .kart button:not([data-t]):not([data-s]):not([data-tur]):not(.ikinci),body[data-takim=bjk] .secim button[aria-pressed=true]{background:#111;color:#fff}
 .secim{display:grid;grid-template-columns:1fr;gap:8px}
 .secim.dortlu{grid-template-columns:1fr 1fr}
 .secim button{margin:0;padding:12px 2px;font-size:21px;background:transparent;border:2px solid var(--koyu)}
@@ -39,13 +39,20 @@ button:disabled{opacity:.4;cursor:default}
 .goller{list-style:none;padding:0;margin:0 0 18px}
 .goller li{margin:0;padding:6px 0;border-bottom:1px solid #cfd8cf}
 .goller b{display:inline-block;min-width:52px}
-.goller span{display:block;margin-left:56px;font-size:13px;opacity:.7}
+.goller span.alt{margin-left:56px;font-size:13px;opacity:.7}
+.kelime{display:inline-block;letter-spacing:3px;margin-right:6px;white-space:nowrap}
+.goller span.alt{display:block;letter-spacing:0}
+.goller span:not(.alt){display:inline;margin-left:0;font-size:inherit;opacity:1}
+.goller span.kelime{display:inline-block;margin-right:8px}
+.goller span.dogru{color:#14722f;font-weight:600}
+hr{border:0;margin:8px 0}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <nav id="ust"></nav>
-<h1>Hangi gündü?</h1>
+<h1 id="baslik">Futbol bilmecesi</h1>
 <div id="ekran"></div>
 </main>
 <script>
@@ -58,7 +65,9 @@ const maclar=MACLAR.map(([t,ev,x,y,dep,goller])=>({y:+t.slice(0,4),a:+t.slice(4,
 const HAVUZ=Object.fromEntries(Object.entries(SECIM).map(([k,v])=>[k,v.map(i=>maclar[i])]));
 const temiz=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const golListesi=o=>`<ul class="goller">${o.goller.map(([dk,taraf,ad,tur])=>`<li><b>${dk}'</b> ${temiz(ad)}${tur==="p"?" (penaltı)":tur==="k"?" (kendi kalesine)":""} <span>${taraf?o.dep:o.ev}</span></li>`).join("")}</ul>`;
-let takim=null;
+let takim=null,oyun=null;
+const OYUNLAR={tarih:"Hangi gündü?",goller:"Goller Bul"};
+const anahtar=o=>(oyun==="goller"?"G ":"")+kimlik(o);
 const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 const ekran=document.getElementById("ekran"),ust=document.getElementById("ust");
 const DEPO="hangiGundu";
@@ -82,13 +91,13 @@ const kimlik=o=>`${o.y}-${o.a}-${o.g} ${o.soru}`;
 const secenek=(ilk,liste)=>`<option value="">${ilk}</option>`+liste.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
 const aralik=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const sade=k=>k.replace(/\d{4}-\d{2} sezonu, /,"");
-const kalanlar=()=>{const g=new Set(hesap().gorulen.map(sade));return HAVUZ[takim].filter(o=>!g.has(kimlik(o)))};
+const kalanlar=()=>{const g=new Set(hesap().gorulen.map(sade));return HAVUZ[takim].filter(o=>!g.has(anahtar(o)))};
 
 function ustCubuk(){
-  ust.innerHTML=kullanici?`<span>${kullanici}</span><button id="tk">Takımlar</button><button id="ld">Liderlik</button><button id="cv">Cevaplarım</button><button id="ck">Çıkış</button>`:"";
+  ust.innerHTML=kullanici?`<span>${kullanici}</span><button id="tk">Oyunlar</button><button id="ld">Liderlik</button><button id="cv">Cevaplarım</button><button id="ck">Çıkış</button>`:"";
   if(!kullanici)return;
-  tk.onclick=takimSec;ld.onclick=()=>liderlik("tumu");cv.onclick=cevaplarim;
-  ck.onclick=()=>{kullanici=null;takim=null;renk();ustCubuk();giris()};
+  tk.onclick=oyunSec;ld.onclick=()=>liderlik("tumu",oyun||"tarih");cv.onclick=cevaplarim;
+  ck.onclick=()=>{kullanici=null;takim=null;oyun=null;renk();baslikYaz();ustCubuk();giris()};
 }
 
 function giris(){
@@ -109,13 +118,26 @@ function giris(){
       if(h){uyari.textContent="Bu kullanıcı adı alınmış, başka bir ad seç.";return}
       if(!kaydet(isim,{sifre:sifreOzeti,gorulen:[],cevaplar:[],oyunlar:[]})){uyari.textContent="Tarayıcı kayda izin vermiyor. Gizli sekmeyi kapatıp tekrar dene.";return}
     }else if(!h||h.sifre!==sifreOzeti){uyari.textContent="Kullanıcı adı veya şifre yanlış. Hesabın yoksa “Hesap oluştur”a bas.";return}
-    kullanici=isim;ustCubuk();takimSec();
+    kullanici=isim;ustCubuk();oyunSec();
   };
 }
 
 function renk(){document.body.dataset.takim=takim||""}
 
+function baslikYaz(){baslik.textContent=oyun?OYUNLAR[oyun]:"Futbol bilmecesi"}
+
+function oyunSec(){
+  oyun=null;baslikYaz();
+  ekran.innerHTML=`<div class="kart"><h2>Oyununu seç</h2>
+  <button data-o="tarih">Hangi gündü?</button>
+  <p>Golcüleri ve dakikaları gör, maçın oynandığı günü bil.</p>
+  <button data-o="goller">Goller Bul</button>
+  <p>Sezonu ve gol dakikalarını gör, golleri atanları bil.</p></div>`;
+  ekran.querySelectorAll("[data-o]").forEach(x=>x.onclick=()=>{oyun=x.dataset.o;baslikYaz();takimSec()});
+}
+
 function takimSec(){
+  if(!oyun)return oyunSec();
   ekran.innerHTML=`<div class="kart"><h2>Takımını seç</h2>
   <div class="secim">${Object.entries(TAKIMLAR).map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===takim}">${v}</button>`).join("")}</div>
   <p id="bilgi" aria-live="polite"></p>
@@ -137,7 +159,7 @@ function bitti(){
   <p>Yeni soru çıkartamıyoruz. Eski sorularla tekrar oynamak ister misin? Önceki puanların silinmez.</p>
   <button id="b">Eski sorularla oyna</button></div>`;
   b.onclick=()=>{
-    const bu=new Set(HAVUZ[takim].map(kimlik));
+    const bu=new Set(HAVUZ[takim].map(anahtar));
     guncelle(h=>h.gorulen=h.gorulen.filter(k=>!bu.has(sade(k))));basla();
   };
 }
@@ -151,11 +173,12 @@ function basla(){
 }
 
 function sor(){
+  if(oyun==="goller")return golSor();
   const o=sorular[sira];
   // Soru ekrana geldiği anda görülmüş sayılır; sayfa yenilense de tekrar çıkmaz.
-  guncelle(h=>{if(!h.gorulen.includes(kimlik(o)))h.gorulen.push(kimlik(o))});
+  guncelle(h=>{if(!h.gorulen.includes(anahtar(o)))h.gorulen.push(anahtar(o))});
   ekran.innerHTML=`<div class="tabela"><span>Soru ${sira+1}/${sorular.length}</span><span>${toplam} puan</span></div>
-  <div class="kart"><h2>${o.soru}</h2>
+  <div class="kart"><h2>${o.soru.replace(/(\d)-(\d)/,"$1\u2011$2")}</h2>
   <p>Bu maç hangi gün oynandı?</p>
   ${golListesi(o)}
   <div class="sec">
@@ -183,15 +206,94 @@ function cevapla(){
   g.disabled=a.disabled=y.disabled=true;
   sonuc.innerHTML=`<p><b>Doğru tarih: ${kayit.dogru}</b><br>${fark?fark.toLocaleString("tr")+" gün saptın":"Tam isabet!"}, +${puan} puan</p>`;
   b.textContent=sira<sorular.length-1?"Sonraki soru":"Sonucu gör";
-  b.onclick=()=>{
-    if(++sira<sorular.length)return sor();
-    // Yalnızca sonuna kadar oynanan 5 soruluk oyunlar liderliğe girer.
-    if(sorular.length===5)guncelle(h=>(h.oyunlar||=[]).push({takim,puan:toplam,zaman:Date.now()}));
-    sonucEkrani();
-  };
+  b.onclick=ilerle;
 }
 
-const satir=c=>`<li>${c.soru}<br>Tahminin: ${c.tahmin}<br>Doğrusu: <b>${c.dogru}</b>, <b>${c.puan} puan</b></li>`;
+function ilerle(){
+  if(++sira<sorular.length)return sor();
+  // Yalnızca sonuna kadar oynanan 5 soruluk oyunlar liderliğe girer.
+  if(sorular.length===5)guncelle(h=>(h.oyunlar||=[]).push({oyun,takim,puan:toplam,zaman:Date.now()}));
+  sonucEkrani();
+}
+
+// ---- Goller Bul ----
+const harfMi=c=>/\p{L}/u.test(c);
+const sadelestir=s=>s.toLocaleLowerCase("tr").replace(/ı/g,"i").replace(/ø/g,"o").replace(/đ/g,"d").replace(/ł/g,"l")
+  .normalize("NFD").replace(/\p{M}/gu,"").replace(/[-.\s]+/g," ").replace(/[^a-z0-9 ]/g,"").trim();
+// Tam ad ya da soyad (sondaki kelimeler) kabul edilir.
+const tutuyor=(tahmin,ad)=>{const k=sadelestir(ad).split(" ");return k.some((_,i)=>k.slice(i).join(" ")===tahmin&&(i===0||tahmin.length>2))};
+const sezon=o=>{const z=o.a>=8?o.y:o.y-1;return`${z}-${String((z+1)%100).padStart(2,"0")}`};
+
+function golSor(){
+  const o=sorular[sira];
+  guncelle(h=>{if(!h.gorulen.includes(anahtar(o)))h.gorulen.push(anahtar(o))});
+  // Aynı oyuncu birkaç gol attıysa tek bilmecedir; sıra ilk golüne göredir.
+  const oyuncular=[...new Set(o.goller.map(x=>x[2]))].map(ad=>({ad,acik:new Set(),bilindi:false,
+    harfler:[...ad].map((c,i)=>harfMi(c)?i:-1).filter(i=>i>=0)}));
+  const pay=1000/oyuncular.length;
+  const deger=p=>pay*(1-p.acik.size/p.harfler.length);
+  const bitmis=p=>p.bilindi||p.acik.size===p.harfler.length;
+  const puan=()=>Math.round(oyuncular.filter(p=>p.bilindi).reduce((t,p)=>t+deger(p),0));
+  let siradaki=0,kapandi=false;
+
+  ekran.innerHTML=`<div class="tabela"><span>Soru ${sira+1}/${sorular.length}</span><span id="skor">${toplam} puan</span></div>
+  <div class="kart"><h2>${o.soru.replace(/(\d)-(\d)/,"$1\u2011$2")}</h2><p>${sezon(o)} sezonu. Golleri kim attı?</p>
+  <div id="liste"></div>
+  <form id="f"><label>Oyuncu adı veya soyadı<input id="tahmin" autocomplete="off"></label>
+  <p id="sonuc" aria-live="polite"></p><button id="dene">Tahmin et</button></form>
+  <button id="harf">Harf al</button><button id="pas" class="ikinci">Pes et, cevapları göster</button></div>`;
+
+  function goster(p){
+    if(bitmis(p)||kapandi)return`<span class="${p.bilindi?"dogru":""}">${temiz(p.ad)}</span>`;
+    let i=0;
+    return p.ad.split(" ").map(k=>{
+      const yazi=[...k].map(c=>{const n=i++;return!harfMi(c)||p.acik.has(n)?c:"_"}).join("");
+      i++;return`<span class="kelime">${temiz(yazi)}</span>`;
+    }).join(" ");
+  }
+  function ciz(){
+    liste.innerHTML=`<ul class="goller">${o.goller.map(([dk,taraf,ad,tur])=>`<li><b>${dk}'</b> ${goster(oyuncular.find(p=>p.ad===ad))}${tur==="p"?" (penaltı)":tur==="k"?" (kendi kalesine)":""} <span class="alt">${taraf?o.dep:o.ev}</span></li>`).join("")}</ul>`;
+    skor.textContent=`${kapandi?toplam:toplam+puan()} puan`;
+    if(!kapandi)harf.textContent=`Harf al (bu soru en fazla ${Math.round(oyuncular.reduce((t,p)=>t+(p.bilindi||!bitmis(p)?deger(p):0),0))} puan)`;
+  }
+  function kapat(){
+    kapandi=true;const p=puan();toplam+=p;
+    const bilinen=oyuncular.filter(x=>x.bilindi).length;
+    const kayit={oyun:"goller",soru:`${o.soru} (${sezon(o)})`,cevap:oyuncular.map(x=>x.ad).join(", "),bilinen,adet:oyuncular.length,puan:p,takim,zaman:Date.now()};
+    gecmis.push(kayit);guncelle(h=>h.cevaplar.push(kayit));
+    ciz();
+    sonuc.textContent=`${oyuncular.length} oyuncudan ${bilinen} tanesini bildin, +${p} puan`;
+    tahmin.disabled=dene.disabled=true;harf.hidden=true;pas.className="";
+    pas.textContent=sira<sorular.length-1?"Sonraki soru":"Sonucu gör";
+    pas.onclick=ilerle;
+  }
+  f.onsubmit=e=>{
+    e.preventDefault();
+    if(kapandi)return;
+    const t=sadelestir(tahmin.value);
+    if(!t)return;
+    const p=oyuncular.find(x=>!bitmis(x)&&tutuyor(t,x.ad));
+    if(!p){sonuc.textContent="Bu isim kapalı golcüler arasında yok.";return}
+    p.bilindi=true;tahmin.value="";sonuc.textContent=`Doğru: ${p.ad}`;
+    oyuncular.every(bitmis)?kapat():ciz();
+  };
+  harf.onclick=()=>{
+    // Harfler golcülere sırayla dağıtılır, isim içinde rastgele bir yerden açılır.
+    for(let n=0;n<oyuncular.length;n++){
+      const p=oyuncular[(siradaki+n)%oyuncular.length];
+      if(bitmis(p))continue;
+      const kapali=p.harfler.filter(i=>!p.acik.has(i));
+      p.acik.add(kapali[Math.random()*kapali.length|0]);
+      siradaki=(siradaki+n+1)%oyuncular.length;
+      break;
+    }
+    oyuncular.every(bitmis)?kapat():ciz();
+  };
+  pas.onclick=kapat;
+  ciz();
+}
+
+const satir=c=>c.oyun==="goller"?`<li>${c.soru}<br>Golcüler: ${temiz(c.cevap)}<br>${c.bilinen}/${c.adet} oyuncu, <b>${c.puan} puan</b></li>`:`<li>${c.soru}<br>Tahminin: ${c.tahmin}<br>Doğrusu: <b>${c.dogru}</b>, <b>${c.puan} puan</b></li>`;
 
 function sonucEkrani(){
   const oran=toplam/(sorular.length*1000);
@@ -208,16 +310,18 @@ function cevaplarim(){
   <ol reversed>${c.slice().reverse().map(satir).join("")}</ol><button id="b">Oyuna dön</button></div>`;
   b.onclick=takimSec;
 }
-function liderlik(sekme){
+function liderlik(sekme,tur){
   const liste=Object.entries(oku()).map(([ad,h])=>{
-    const o=(h.oyunlar||[]).filter(x=>sekme==="tumu"||x.takim===sekme).sort((p,q)=>q.puan-p.puan||p.zaman-q.zaman)[0];
+    const o=(h.oyunlar||[]).filter(x=>(x.oyun||"tarih")===tur&&(sekme==="tumu"||x.takim===sekme)).sort((p,q)=>q.puan-p.puan||p.zaman-q.zaman)[0];
     return o&&{ad,...o};
   }).filter(Boolean).sort((p,q)=>q.puan-p.puan||p.zaman-q.zaman).slice(0,20);
   ekran.innerHTML=`<div class="kart"><h2>Liderlik: tek oyunda en yüksek puan</h2>
+  <div class="secim dortlu">${Object.entries(OYUNLAR).map(([k,v])=>`<button data-tur="${k}" aria-pressed="${k===tur}">${v}</button>`).join("")}</div><hr>
   <div class="secim dortlu">${Object.entries({tumu:"Tümü",...TAKIMLAR}).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===sekme}">${v}</button>`).join("")}</div>
   ${liste.length?`<ol>${liste.map(x=>`<li><b>${x.ad}</b>: ${x.puan} puan${sekme==="tumu"?` (${TAKIMLAR[x.takim]})`:""}</li>`).join("")}</ol>`:"<p>Bu listede henüz oyun yok. 5 soruluk bir oyunu bitir, adın buraya yazılsın.</p>"}
   <button id="b">Oyuna dön</button></div>`;
-  ekran.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>liderlik(x.dataset.s));
+  ekran.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>liderlik(x.dataset.s,tur));
+  ekran.querySelectorAll("[data-tur]").forEach(x=>x.onclick=()=>liderlik(sekme,x.dataset.tur));
   b.onclick=takimSec;
 }
 ustCubuk();giris();
